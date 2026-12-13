@@ -40,6 +40,7 @@ function tiersHTML(p) {
 // Instagram y WhatsApp como enlaces cuando ya hay datos reales; los marcadores [..] quedan como texto.
 const igLink = v => { const h = String(v || "").trim().replace(/^@/, ""); return /^[\w.]+$/.test(h) ? `<a href="https://instagram.com/${h}" target="_blank" rel="noopener">@${esc(h)}</a>` : esc(v || "[@usuario]"); };
 const waLink = v => { const n = String(get("whatsapp.number", "") || "").replace(/\D/g, ""); return n ? `<a href="https://wa.me/${n}" target="_blank" rel="noopener">${esc(v || n)}</a>` : esc(v || "[WhatsApp]"); };
+const mailLink = v => /^[^\s@<>"]+@[^\s@<>"]+\.[a-z]{2,}$/i.test(String(v || "").trim()) ? `<a href="mailto:${esc(String(v).trim())}">${esc(String(v).trim())}</a>` : esc(v || "[correo]");
 function soonSection() {
   const ig = get("contact.instagram", "[@usuario]"), wa = get("contact.whatsapp_label", "[WhatsApp]");
   return `<section class="soon" aria-labelledby="soonT"><div class="soon-in" data-reveal>
@@ -186,7 +187,7 @@ function viewAbout() {
       <p class="about-text" data-reveal>${esc(get("about.text", ""))}</p>
       <dl class="about-contact" data-reveal>
         <div><dt>Instagram</dt><dd>${igLink(c.instagram)}</dd></div>
-        <div><dt>Correo</dt><dd>${esc(c.email || "[correo]")}</dd></div>
+        <div><dt>Correo</dt><dd>${mailLink(c.email)}</dd></div>
         <div><dt>WhatsApp</dt><dd>${waLink(c.whatsapp_label)}</dd></div>
       </dl>
     </div>
@@ -374,7 +375,7 @@ async function init() {
   $("#menuNav").innerHTML = nav.map(n => `<a href="${n.h}">${esc(n.l)}</a>`).join("");
   $("#footNav").innerHTML = nav.map(n => `<li><a href="${n.h}">${esc(n.l)}</a></li>`).join("");
   const c = get("contact", {});
-  $("#footContact").innerHTML = `<li>Instagram · ${igLink(c.instagram)}</li><li>Correo · ${esc(c.email || "[correo]")}</li><li>WhatsApp · ${waLink(c.whatsapp_label)}</li>`;
+  $("#footContact").innerHTML = `<li>Instagram · ${igLink(c.instagram)}</li><li>Correo · ${mailLink(c.email)}</li><li>WhatsApp · ${waLink(c.whatsapp_label)}</li>`;
   $("#menuFoot").innerHTML = `${igLink(c.instagram)} · ${waLink(c.whatsapp_label)}`;
   $("#footTag").textContent = get("brand.tagline", "Presencia que distingue.");
   $("#year").textContent = new Date().getFullYear();
