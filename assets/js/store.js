@@ -37,12 +37,15 @@ function tiersHTML(p) {
   return `<div class="pdp-tiers"><p>Precio por pieza según el total de ${esc(p.tier_group || "piezas")} de tu pedido (puedes mezclar modelos, colores y tallas).</p>
     <dl>${rows.map(([k, v]) => `<div><dt>${k}</dt><dd>${fmt(v)}</dd></div>`).join("")}</dl></div>`;
 }
+// Instagram y WhatsApp como enlaces cuando ya hay datos reales; los marcadores [..] quedan como texto.
+const igLink = v => { const h = String(v || "").trim().replace(/^@/, ""); return /^[\w.]+$/.test(h) ? `<a href="https://instagram.com/${h}" target="_blank" rel="noopener">@${esc(h)}</a>` : esc(v || "[@usuario]"); };
+const waLink = v => { const n = String(get("whatsapp.number", "") || "").replace(/\D/g, ""); return n ? `<a href="https://wa.me/${n}" target="_blank" rel="noopener">${esc(v || n)}</a>` : esc(v || "[WhatsApp]"); };
 function soonSection() {
   const ig = get("contact.instagram", "[@usuario]"), wa = get("contact.whatsapp_label", "[WhatsApp]");
   return `<section class="soon" aria-labelledby="soonT"><div class="soon-in" data-reveal>
     <p class="kicker">Próximamente</p>
     <h2 class="soon-title" id="soonT">${esc(get("comingSoon.title", "Más productos, muy pronto."))}</h2>
-    <p class="soon-text">${esc(get("comingSoon.text", "Mantente al tanto."))} Las nuevas referencias se anuncian primero en Instagram ${esc(ig)} y por WhatsApp ${esc(wa)}.</p>
+    <p class="soon-text">${esc(get("comingSoon.text", "Mantente al tanto."))} Las nuevas referencias se anuncian primero en Instagram ${igLink(ig)} y por WhatsApp ${waLink(wa)}.</p>
     <a class="btn btn-light" href="#/about">Contacto</a>
   </div></section>`;
 }
@@ -182,9 +185,9 @@ function viewAbout() {
       <h1 class="about-title">${esc(get("about.title", "Sobre VOSSEL"))}</h1>
       <p class="about-text" data-reveal>${esc(get("about.text", ""))}</p>
       <dl class="about-contact" data-reveal>
-        <div><dt>Instagram</dt><dd>${esc(c.instagram || "[@usuario]")}</dd></div>
+        <div><dt>Instagram</dt><dd>${igLink(c.instagram)}</dd></div>
         <div><dt>Correo</dt><dd>${esc(c.email || "[correo]")}</dd></div>
-        <div><dt>WhatsApp</dt><dd>${esc(c.whatsapp_label || "[WhatsApp]")}</dd></div>
+        <div><dt>WhatsApp</dt><dd>${waLink(c.whatsapp_label)}</dd></div>
       </dl>
     </div>
   </section>${soonSection()}`;
@@ -371,8 +374,8 @@ async function init() {
   $("#menuNav").innerHTML = nav.map(n => `<a href="${n.h}">${esc(n.l)}</a>`).join("");
   $("#footNav").innerHTML = nav.map(n => `<li><a href="${n.h}">${esc(n.l)}</a></li>`).join("");
   const c = get("contact", {});
-  $("#footContact").innerHTML = `<li>Instagram · ${esc(c.instagram || "[@usuario]")}</li><li>Correo · ${esc(c.email || "[correo]")}</li><li>WhatsApp · ${esc(c.whatsapp_label || "[WhatsApp]")}</li>`;
-  $("#menuFoot").innerHTML = `${esc(c.instagram || "[@usuario]")} · ${esc(c.whatsapp_label || "[WhatsApp]")}`;
+  $("#footContact").innerHTML = `<li>Instagram · ${igLink(c.instagram)}</li><li>Correo · ${esc(c.email || "[correo]")}</li><li>WhatsApp · ${waLink(c.whatsapp_label)}</li>`;
+  $("#menuFoot").innerHTML = `${igLink(c.instagram)} · ${waLink(c.whatsapp_label)}`;
   $("#footTag").textContent = get("brand.tagline", "Presencia que distingue.");
   $("#year").textContent = new Date().getFullYear();
   $("#menuBtn").addEventListener("click", openMenu); $("#menuClose").addEventListener("click", closeMenu);
