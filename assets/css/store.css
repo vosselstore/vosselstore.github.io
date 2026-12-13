@@ -368,7 +368,8 @@ button { font: inherit; color: inherit; background: none; border: 0; padding: 0;
 
 /* agotado (panel → Inventario) */
 .card-badge { position: absolute; z-index: 2; left: 10px; top: 10px; padding: 5px 10px; border-radius: 999px; background: var(--white); color: var(--ink); font-size: 11px; font-weight: 500; box-shadow: 0 2px 8px rgba(37, 29, 32, .08); }
-.card.is-out .card-img { opacity: .45; }
+.card.is-out .card-img:not(.card-alt) { opacity: .45; }
+@media (hover: hover) { .card.is-out:hover .card-alt { opacity: .45; } }
 .card.is-out .card-price { color: var(--bordeaux); }
 .size[disabled] { background: repeating-linear-gradient(135deg, transparent 0 6px, rgba(37, 29, 32, .05) 6px 7px); }
 
