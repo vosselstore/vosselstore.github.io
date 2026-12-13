@@ -1,0 +1,12 @@
+# Solo para local: no subir al hosting (CLAUDE.md)
+prototypes/
+dev/
+supabase/
+dev-server.mjs
+# Pants fuera del catálogo hasta tener mejores fotos
+assets/products/*pants*
+assets/products/cutouts/*pants*
+# Sistema
+Thumbs.db
+desktop.ini
+.DS_Store
