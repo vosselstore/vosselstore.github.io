@@ -188,6 +188,9 @@ export function shipping(count = cartCount()) {
     : time ? `Te confirmamos el costo exacto en menos de ${time}` : "Se confirma por WhatsApp";
   return { opts, rates: rates.length > 0, summary, hasLocal: opts.length > 1, price };
 }
+// Entrega elegida en la bolsa; sin elección, se cuenta el envío nacional (la mayoría de pedidos es fuera de la zona local).
+export const deliveryChoice = (sh = shipping()) =>
+  sh.opts.find(o => o.id === buyer.delivery && o.fee !== null) || sh.opts.find(o => o.id === "envio" && o.fee !== null) || null;
 // Datos opcionales del comprador (se guardan solo en este navegador).
 const BUYER_KEY = "vossel.buyer.v1";
 export const buyer = (() => { try { return JSON.parse(localStorage.getItem(BUYER_KEY) || "{}"); } catch { return {}; } })();
@@ -232,7 +235,7 @@ export function buildMessage(raw, isCart = false) {
   });
   const tq = [...new Set(lines.map(l => l.group).filter(Boolean))].map(g => [g, groupQty(g, lines)]).filter(([, n]) => n >= 5);
   tq.forEach(([g, n]) => out.push(`Precio de mayoreo aplicado: ${n} ${g} en total.`));
-  const sh = shipping(lines.reduce((n, l) => n + l.qty, 0)), opt = isCart ? sh.opts.find(o => o.id === buyer.delivery) : null;
+  const sh = shipping(lines.reduce((n, l) => n + l.qty, 0)), opt = isCart ? deliveryChoice(sh) : null;
   const sub = lines.reduce((s, l) => s + l.price * l.qty, 0), shipFee = opt && opt.fee !== null ? opt.fee : null;
   if (shipFee !== null) out.push(`Subtotal: ${fmt(sub)} ${currency()}`, `Envío: ${shipFee === 0 ? "gratis" : fmt(shipFee)}`);
   out.push(`${isCart ? "Total del pedido" : "Subtotal"}: ${fmt(sub + (shipFee || 0))} ${currency()}`);

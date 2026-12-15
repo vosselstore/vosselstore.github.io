@@ -1,7 +1,7 @@
 // VOSSEL · tienda v2 · piezas funcionales: carrito lateral, modal, aviso y panel de compra.
 // El aspecto lo define cada prototipo con su CSS; aquí solo va la estructura accesible y la lógica.
 import { S, esc, fmt, currency, get, cartCount, cartTotal, setQty, removeLine, addToCart, canBuy, buildMessage, lineFrom,
-  whatsappOrNotice, sizeGuideHTML, sizeQuestion, lineImage, onCart, hasSizes, bySlug, linePrice, groupQty, maxQty, shipping, buyer, saveBuyer, promo, tierProgress } from "./data.js";
+  whatsappOrNotice, sizeGuideHTML, sizeQuestion, lineImage, onCart, hasSizes, bySlug, linePrice, groupQty, maxQty, shipping, deliveryChoice, buyer, saveBuyer, promo, tierProgress } from "./data.js";
 import { track } from "./analytics.js";
 import { gsap, reduce, $, $$, lockScroll, trap, lenis } from "./motion.js";
 
@@ -48,10 +48,11 @@ export function renderCart(newKey) {
       <div class="qty" role="group" aria-label="Cantidad"><button type="button" data-lq="-1" aria-label="Menos">−</button>${l.tiers?.length ? `<input type="number" inputmode="numeric" min="1" max="${maxQty(l)}" value="${l.qty}" data-lset aria-label="Cantidad">` : `<output>${l.qty}</output>`}<button type="button" data-lq="1" aria-label="Más">+</button></div></div>
     <div class="line-end"><span class="line-price">${fmt(linePrice(l) * l.qty)}</span>${l.group && linePrice(l) < l.base ? `<span class="line-tier">Mayoreo · ${fmt(linePrice(l))} c/u</span>` : l.group ? `<span class="line-tier">${fmt(linePrice(l))} c/u</span>` : ""}<button class="line-rm" type="button" data-rm>Quitar</button></div></div>`; }).join("");
   const sh = shipping(), tp = promo.tierBar() ? tierProgress() : [], dl = promo.deadline(), ex = promo.exchange(), gw = promo.giftWrap();
-  const nData = [buyer.name, buyer.place, buyer.delivery].filter(Boolean).length, chosen = sh.opts.find(o => o.id === buyer.delivery && o.fee !== null);
+  const nData = [buyer.name, buyer.place].filter(Boolean).length, chosen = deliveryChoice(sh);
   foot.innerHTML = `${dl ? `<p class="cart-deadline">Para recibir antes del 24 de diciembre, pide a más tardar el ${esc(dl)}.</p>` : ""}
     ${tp.map(t => `<div class="tier-bar ${t.done ? "is-done" : ""}"><p>${esc(t.text)}</p><span class="tier-track" aria-hidden="true"><i style="transform:scaleX(${Math.min(1, t.q / t.goal).toFixed(3)})"></i></span></div>`).join("")}
-    <dl class="sums"><div><dt>Subtotal</dt><dd>${fmt(cartTotal())}</dd></div><div><dt>Envío</dt><dd>${esc(chosen ? `${chosen.id === "local" ? chosen.label.replace(/^Entrega local en /, "").split(",")[0] : "Nacional"}: ${sh.price(chosen)}` : sh.summary)}</dd></div><div class="total"><dt>Total${sh.rates && !chosen ? " sin envío" : ""}</dt><dd>${fmt(cartTotal() + (chosen?.fee || 0))} ${esc(currency())}</dd></div></dl>
+    ${sh.hasLocal && sh.rates ? `<fieldset class="ship-pick"><legend>Entrega</legend>${sh.opts.filter(o => o.fee !== null).map(o => `<label class="ship-opt"><input type="radio" name="delivery" data-b="delivery" value="${o.id}" ${chosen?.id === o.id ? "checked" : ""}><span>${esc(o.id === "local" ? o.label.replace(/^Entrega local en /, "").split(",")[0] : "Envío nacional")}</span><b>${o.fee === 0 ? "Gratis" : fmt(o.fee)}</b></label>`).join("")}</fieldset>` : ""}
+    <dl class="sums"><div><dt>Subtotal</dt><dd>${fmt(cartTotal())}</dd></div><div><dt>Envío</dt><dd>${esc(chosen ? (chosen.fee === 0 ? `Gratis${chosen.note ? ` (${chosen.note})` : ""}` : `${fmt(chosen.fee)}${chosen.note ? ` · ${chosen.note}` : ""}`) : sh.summary)}</dd></div><div class="total"><dt>Total${sh.rates && !chosen ? " sin envío" : ""}</dt><dd>${fmt(cartTotal() + (chosen?.fee || 0))} ${esc(currency())}</dd></div></dl>
     ${ex ? `<p class="cart-badge">Cambio de talla hasta el ${esc(ex)}</p>` : ""}
     ${gw ? `<label class="gift"><input type="checkbox" data-b="gift" ${buyer.gift ? "checked" : ""}> Envolver para regalo (gratis)</label>
       <label class="bfield gift-note" ${buyer.gift ? "" : "hidden"}><span>Dedicatoria</span><textarea data-b="note" maxlength="240" rows="2">${esc(buyer.note || "")}</textarea></label>` : ""}
@@ -59,7 +60,6 @@ export function renderCart(newKey) {
       <div class="buyer-in">
         <label class="bfield"><span>Nombre</span><input type="text" data-b="name" autocomplete="name" maxlength="80" value="${esc(buyer.name || "")}"></label>
         <label class="bfield"><span>Ciudad o código postal</span><input type="text" data-b="place" autocomplete="postal-code" maxlength="80" value="${esc(buyer.place || "")}"></label>
-        ${sh.hasLocal ? `<fieldset class="bfield"><legend>Entrega</legend>${sh.opts.map(o => `<label class="radio"><input type="radio" name="delivery" data-b="delivery" value="${o.id}" ${buyer.delivery === o.id ? "checked" : ""}> ${esc(o.label)}${o.fee !== null ? ` · ${sh.price(o)}` : ""}</label>`).join("")}</fieldset>` : ""}
         <p class="buyer-note">Se agregan a tu mensaje de WhatsApp. Solo se guardan en este dispositivo.</p>
       </div></details>
     <button class="btn-buy" id="checkout" type="button"><span data-label>Iniciar pedido por WhatsApp</span></button>
