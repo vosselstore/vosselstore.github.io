@@ -111,8 +111,9 @@ function viewHome() {
   ${soonSection()}`;
 }
 
-let shopState = { cat: "all", model: "all" };
-function filtered() { return published().filter(p => (shopState.cat === "all" || p.category === shopState.cat || (p.collections || []).includes(shopState.cat)) && (shopState.model === "all" || p.model === shopState.model)); }
+let shopState = { cat: "all", model: "all", color: "all" };
+const colorOf = p => (p.colors || [])[0]?.name || "";
+function filtered() { return published().filter(p => (shopState.cat === "all" || p.category === shopState.cat || (p.collections || []).includes(shopState.cat)) && (shopState.model === "all" || p.model === shopState.model) && (shopState.color === "all" || colorOf(p) === shopState.color)); }
 function shopBody() {
   const list = filtered();
   if (!list.length) return `<p class="empty">Todavía no hay piezas con esta combinación.</p>`;
@@ -120,7 +121,7 @@ function shopBody() {
 }
 function viewShop(catId) {
   if (catId !== undefined) shopState.cat = catById(catId) ? catId : "all";
-  const cats = realCats(), ms = models(), n = filtered().length;
+  const cats = realCats(), ms = models().sort(), cs = [...new Set(published().map(colorOf).filter(Boolean))].sort(), n = filtered().length;
   const all = shopState.cat === "all";
   const title = all ? "Shop" : cap(catById(shopState.cat).name);
   const pill = (f, v, label) => `<button class="pill" type="button" data-f="${f}" data-v="${esc(v)}" aria-pressed="${shopState[f] === v}">${esc(label)}</button>`;
@@ -128,7 +129,8 @@ function viewShop(catId) {
     <div class="shop-head"><h1 class="page-title">${esc(title)}</h1><p class="count"><span id="shopCount">${n}</span> ${n === 1 ? "pieza" : "piezas"}</p></div>
     <div class="filters" role="toolbar" aria-label="Filtros">
       <div class="pills">${pill("cat", "all", "Todo")}${cats.map(c => pill("cat", c.id, cap(c.name))).join("")}</div>
-      ${ms.length > 1 ? `<div class="pills pills-soft">${ms.map(m => pill("model", m, m)).join("")}</div>` : ""}
+      ${ms.length > 1 ? `<div class="pills pills-soft" aria-label="Modelo"><span class="pills-label">Modelo</span>${ms.map(m => pill("model", m, m)).join("")}</div>` : ""}
+      ${cs.length > 1 ? `<div class="pills pills-soft" aria-label="Color"><span class="pills-label">Color</span>${cs.map(c => pill("color", c, c)).join("")}</div>` : ""}
     </div>
     <div id="shopBody">${shopBody()}</div>
   </section>${!all && !filtered().length ? soonSection() : ""}`;
