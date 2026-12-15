@@ -4,6 +4,7 @@
 //   2. localhost: localStorage «vossel.devSnapshot» si existe.
 //   3. La última publicación (tabla `releases`).
 //   4. Solo en localhost y si la publicación no tiene productos: dev/catalog-borrador.json (sin precios ni tallas).
+import IMG_SIZES from "./img-sizes.js";
 import { SUPABASE_URL, SUPABASE_KEY, SUPABASE_JS, WHATSAPP_NUMBER, SITE_ROOT, imageUrl, money, esc } from "./config.js";
 export { esc };
 
@@ -46,7 +47,9 @@ export async function loadCatalog() {
     S.mode = "borrador";
   }
   snap ||= { settings: {}, categories: [], products: [] };
-  S.settings = snap.settings || {}; S.categories = snap.categories || []; S.products = (snap.products || []).filter(p => p && p.slug && (p.images || []).length); // sin fotos no se muestra (p. ej. playeras pendientes)
+  S.settings = snap.settings || {}; S.categories = snap.categories || [];
+  // Sin fotos no se muestra. Orden estable: primero lo disponible, después lo agotado (en todas las vistas).
+  S.products = (snap.products || []).filter(p => p && p.slug && (p.images || []).length).sort((a, b) => isSoldOut(a) - isSoldOut(b));
   loadCart(); if (!PREVIEW) reconcileCart();
   return S;
 }
@@ -69,12 +72,21 @@ export async function requestRestock({ slug, productName, size, name, email }) {
 }
 export const soldOutSizes = p => (p.sizes || []).filter(s => s.available === false).map(s => s.label);
 export const isSoldOut = p => p?.availability === "soldout" || (hasSizes(p) && p.sizes.every(s => s.available === false));
+export const inStock = p => !isSoldOut(p);
+// Categoría con piezas publicadas pero ninguna disponible (panel → Configuración decide si se marca o se oculta en el menú).
+export const catSoldOut = id => { const l = productsIn(id); return l.length > 0 && !l.some(inStock); };
 
 /* ---------- imágenes: recorte con alfa o placa (creative-direction/CUTOUTS_LOG.md) ---------- */
 // Los *-detail son acercamientos con corte recto: solo dentro de placa, nunca flotando.
 const ALT_FIX = { "stretchlimo-pants-back.webp": "Pants ESSENTIALS Stretch Limo, detalle de cintura" }; // la foto es frontal (ver CUTOUTS_LOG)
 const NO_CUT = new Set([]); // fotos sin recorte posible (se muestran completas sobre placa)
 const CUT_FOR = { "stretchlimo-pants-back.webp": "stretchlimo-pants-detail.webp" };
+// Recortes: tamaño real y versión ligera de 400 px (solo reducida, nunca ampliada) para tarjetas.
+function cutSet(file) {
+  const wh = IMG_SIZES[file]; if (!wh) return {};
+  const full = new URL(`assets/products/cutouts/${file}`, SITE_ROOT).href;
+  return { w: wh[0], h: wh[1], srcset: wh[0] > 480 ? `${new URL(`assets/products/cutouts/400/${file}`, SITE_ROOT).href} 400w, ${full} ${wh[0]}w` : "" };
+}
 export function media(img, p) {
   if (!img) return null;
   const file = (img.path || "").split("/").pop();
@@ -84,6 +96,7 @@ export function media(img, p) {
   const plate = /-detail\.webp$/.test(cutFile) || !isStatic || noCut;
   return {
     src: isStatic && !noCut ? new URL(`assets/products/cutouts/${cutFile}`, SITE_ROOT).href : imageUrl(img),
+    ...(isStatic && !noCut ? cutSet(cutFile) : {}),
     original: imageUrl(img),
     plate,
     alt: ALT_FIX[file] || img.alt || p?.name || "",
@@ -117,11 +130,13 @@ export function tiersText(p) {
 }
 
 /* ---------- carrito (misma lógica que la tienda) ---------- */
+// Código de la prenda: el SKU si el panel lo trae; si no, el identificador de la ficha en mayúsculas (estable).
+export const itemCode = p => String(p?.sku || p?.slug || "").toUpperCase();
 const listeners = new Set();
 export const onCart = fn => listeners.add(fn);
 function emit(newKey) { listeners.forEach(fn => fn(newKey)); }
 export function lineFrom(p, size, color, qty) {
-  return { key: `${p.id}|${size || ""}|${color || ""}`, id: p.id, slug: p.slug, name: p.name, brand: p.brand || "", model: p.model || "", size: size || "", color: color || "", qty, price: Number(p.price), base: Number(p.price), tiers: p.price_tiers || null, group: p.tier_group || "", image: p.images?.[0] || null };
+  return { key: `${p.id}|${size || ""}|${color || ""}`, id: p.id, slug: p.slug, code: itemCode(p), name: p.name, brand: p.brand || "", model: p.model || "", size: size || "", color: color || "", qty, price: Number(p.price), base: Number(p.price), tiers: p.price_tiers || null, group: p.tier_group || "", image: p.images?.[0] || null };
 }
 function loadCart() { try { S.cart = JSON.parse(localStorage.getItem(CART_KEY) || "[]"); } catch { S.cart = []; } }
 function saveCart(newKey) { try { localStorage.setItem(CART_KEY, JSON.stringify(S.cart)); } catch {} emit(newKey); }
@@ -130,7 +145,7 @@ function reconcileCart() {
     const p = published().find(x => x.id === l.id);
     if (!p || !priced(p) || p.availability === "soldout") return false;
     if (l.size && !(p.sizes || []).some(s => s.label === l.size && s.available !== false)) return false;
-    Object.assign(l, { name: p.name, slug: p.slug, brand: p.brand || "", model: p.model || "", price: Number(p.price), base: Number(p.price), tiers: p.price_tiers || null, group: p.tier_group || "", image: p.images?.[0] || null });
+    Object.assign(l, { name: p.name, slug: p.slug, code: itemCode(p), brand: p.brand || "", model: p.model || "", price: Number(p.price), base: Number(p.price), tiers: p.price_tiers || null, group: p.tier_group || "", image: p.images?.[0] || null });
     return true;
   });
   saveCart();
@@ -156,6 +171,48 @@ export const cartCount = () => S.cart.reduce((s, l) => s + l.qty, 0);
 export const cartTotal = () => S.cart.reduce((s, l) => s + linePrice(l) * l.qty, 0);
 export const lineImage = l => media(l.image, l);
 
+/* ---------- envío y datos del pedido ---------- */
+const fee = v => { const n = Number(String(v ?? "").replace(/[^\d.]/g, "")); return String(v ?? "").trim() !== "" && Number.isFinite(n) ? n : null; };
+// count = piezas del pedido (envío nacional gratis desde shipping.nationalFreeFrom piezas). 0 = vista general (ficha).
+export function shipping(count = cartCount()) {
+  const zone = String(get("shipping.localZone", "") || "").trim(), local = fee(get("shipping.localFee")), national = fee(get("shipping.nationalFee"));
+  const freeFrom = fee(get("shipping.nationalFreeFrom")), time = String(get("shipping.quoteTime", "") || "").trim();
+  const nFree = national !== null && freeFrom > 0 && count >= freeFrom;
+  const note = national > 0 && freeFrom > 0 ? (nFree ? `por llevar ${freeFrom} piezas o más` : `gratis desde ${freeFrom} piezas`) : "";
+  const opts = [];
+  if (zone || local !== null) opts.push({ id: "local", label: zone ? `Entrega local en ${zone}` : "Entrega local", fee: local, note: "" });
+  opts.push({ id: "envio", label: "Envío nacional", fee: nFree ? 0 : national, note });
+  const rates = opts.filter(o => o.fee !== null);
+  const price = o => `${o.fee === 0 ? "gratis" : fmt(o.fee)}${o.note ? ` (${o.note})` : ""}`;
+  const summary = rates.length ? rates.map(o => `${o.id === "local" ? (zone ? zone.split(",")[0] : "Local") : "Nacional"} ${price(o)}`).join(" · ")
+    : time ? `Te confirmamos el costo exacto en menos de ${time}` : "Se confirma por WhatsApp";
+  return { opts, rates: rates.length > 0, summary, hasLocal: opts.length > 1, price };
+}
+// Datos opcionales del comprador (se guardan solo en este navegador).
+const BUYER_KEY = "vossel.buyer.v1";
+export const buyer = (() => { try { return JSON.parse(localStorage.getItem(BUYER_KEY) || "{}"); } catch { return {}; } })();
+export const saveBuyer = () => { try { localStorage.setItem(BUYER_KEY, JSON.stringify(buyer)); } catch {} };
+// Temporada: cada promoción se activa por separado en el panel (y requiere la temporada activa, salvo la barra de volumen).
+export const promo = {
+  tierBar: () => !!get("season.tierBar"),
+  giftWrap: () => !!(get("season.christmas") && get("season.giftWrap")),
+  deadline: () => get("season.christmas") ? String(get("season.shipDeadline", "") || "").trim() : "",
+  exchange: () => get("season.christmas") ? String(get("season.exchangeUntil", "") || "").trim() : "",
+  deposit: () => !!(get("season.christmas") && get("season.deposit")),
+};
+// Progreso del precio por volumen por grupo: "Agrega 2 hoodies más y paga $550 c/u".
+export function tierProgress(lines = S.cart) {
+  const groups = [...new Set(lines.map(l => l.group).filter(Boolean))];
+  return groups.map(g => {
+    const l = lines.find(x => x.group === g), q = groupQty(g, lines), tiers = (l.tiers || []).slice().sort((a, b) => a.min - b.min);
+    if (!tiers.length) return null;
+    const next = tiers.find(t => t.min > q), cur = [...tiers].reverse().find(t => t.min <= q);
+    const one = n => n === 1 ? g.split(" ").map(w => w.replace(/s$/, "")).join(" ") : g; // "hoodies cerradas" → "hoodie cerrada"
+    return next ? { g, q, goal: next.min, done: false, text: `Agrega ${next.min - q} ${one(next.min - q)} más y paga ${fmt(next.price)} c/u` }
+                : { g, q, goal: q, done: true, text: `Precio por volumen aplicado: ${fmt(cur.price)} c/u en ${g}` };
+  }).filter(Boolean);
+}
+
 /* ---------- WhatsApp (igual que la tienda: nunca simula pagos) ---------- */
 export function waNumber() {
   const d = String(get("whatsapp.number", WHATSAPP_NUMBER) || "").replace(/\D/g, "");
@@ -166,6 +223,7 @@ export function buildMessage(raw, isCart = false) {
   const out = [get("whatsapp.greeting", "Hola VOSSEL, quiero hacer este pedido:"), ""];
   lines.forEach((l, i) => {
     out.push(`${i + 1}) ${l.brand} — ${l.name}`);
+    if (l.code) out.push(`   Código: ${l.code}`);
     if (l.model) out.push(`   Modelo: ${l.model}`);
     const v = [l.size && `Talla: ${l.size}`, l.color && `Color: ${l.color}`].filter(Boolean).join(" · ");
     if (v) out.push(`   ${v}`);
@@ -174,8 +232,17 @@ export function buildMessage(raw, isCart = false) {
   });
   const tq = [...new Set(lines.map(l => l.group).filter(Boolean))].map(g => [g, groupQty(g, lines)]).filter(([, n]) => n >= 5);
   tq.forEach(([g, n]) => out.push(`Precio de mayoreo aplicado: ${n} ${g} en total.`));
-  out.push(`${isCart ? "Total del pedido" : "Subtotal"}: ${fmt(lines.reduce((s, l) => s + l.price * l.qty, 0))} ${currency()}`);
-  out.push("(Envío y forma de pago por confirmar)", "", get("whatsapp.closing", "¿Me confirman disponibilidad y forma de pago?"));
+  const sh = shipping(lines.reduce((n, l) => n + l.qty, 0)), opt = isCart ? sh.opts.find(o => o.id === buyer.delivery) : null;
+  const sub = lines.reduce((s, l) => s + l.price * l.qty, 0), shipFee = opt && opt.fee !== null ? opt.fee : null;
+  if (shipFee !== null) out.push(`Subtotal: ${fmt(sub)} ${currency()}`, `Envío: ${shipFee === 0 ? "gratis" : fmt(shipFee)}`);
+  out.push(`${isCart ? "Total del pedido" : "Subtotal"}: ${fmt(sub + (shipFee || 0))} ${currency()}`);
+  if (isCart) {
+    const data = [buyer.name && `Nombre: ${buyer.name}`, buyer.place && `Ciudad o código postal: ${buyer.place}`,
+      opt && `Entrega: ${opt.label}${opt.fee !== null ? ` (${opt.fee === 0 ? "gratis" : fmt(opt.fee)})` : ""}${opt.id === "local" ? " · lugar y hora por acordar" : ""}`,
+      promo.giftWrap() && buyer.gift && "Envolver para regalo: sí (gratis)", promo.giftWrap() && buyer.gift && buyer.note && `Dedicatoria: "${buyer.note}"`].filter(Boolean);
+    if (data.length) out.push("", "Mis datos:", ...data.map(x => `   ${x}`), "");
+  }
+  out.push(opt && opt.fee !== null ? "(Forma de pago por confirmar)" : "(Envío y forma de pago por confirmar)", "", get("whatsapp.closing", "¿Me confirman disponibilidad y forma de pago?"));
   return out.join("\n");
 }
 // Devuelve null si abrió WhatsApp; si no hay número, devuelve el HTML del aviso para el modal de cada prototipo.
@@ -186,12 +253,18 @@ export function whatsappOrNotice(msg) {
     <p>El número de pedidos se está configurando. Mientras tanto, copia tu mensaje y envíalo a ${esc(get("contact.whatsapp_label", "[WhatsApp]"))}.</p>
     <label class="sr-only" for="waMsg">Mensaje del pedido</label><textarea id="waMsg" readonly>${esc(msg)}</textarea>`;
 }
-export function sizeGuideHTML() {
-  const t = get("sizeGuide.text", "");
+// Guía de tallas. Nunca muestra textos internos: con tabla (texto o imagen) la enseña; sin tabla, ofrece ayuda por WhatsApp.
+// La frase de corte oversize solo aparece si el cliente lo confirmó en el panel (sizeGuide.oversize).
+export function sizeGuideHTML(p) {
+  const t = String(get("sizeGuide.text", "") || "").trim(), im = String(get("sizeGuide.image", "") || "").trim();
+  const table = (im ? `<img class="m-guide-img" src="${esc(/^(https?:)?\/\//.test(im) ? im : new URL(im.replace(/^\//, ""), SITE_ROOT).href)}" alt="Tabla de medidas ESSENTIALS">` : "")
+    + (t ? t.split(/\n{2,}/).map(par => `<p>${esc(par).replace(/\n/g, "<br>")}</p>`).join("") : "");
   return `<p class="m-kicker">Guía de tallas</p><h3 id="modalTitle">Encuentra tu talla</h3>
-    ${t ? `<p>${esc(t)}</p>` : `<p>La tabla de medidas de ESSENTIALS todavía no está cargada en el panel. Escríbenos a ${esc(get("contact.whatsapp_label", "[WhatsApp]"))} con tu estatura y cómo te gusta el ajuste, y te recomendamos una talla.</p>
-    <p class="m-note">Pendiente: falta agregar la guía en el panel → Configuración.</p>`}`;
+    ${table || (get("sizeGuide.oversize") ? `<p>¿Dudas con tu talla? ESSENTIALS tiene corte oversize.</p>` : `<p>¿Dudas con tu talla? Te ayudamos a elegirla.</p>`)}
+    <button class="btn-buy" type="button" id="askSize"><span data-label>Pregúntanos tu talla por WhatsApp</span></button>
+    <p class="m-note">Escríbenos tu estatura y tu peso aproximados${p ? ` y te recomendamos una talla de ${esc(p.name)}` : " y te recomendamos una talla"}.</p>`;
 }
+export const sizeQuestion = p => `Hola VOSSEL, ¿qué talla me recomiendan${p ? ` en ${p.name}` : ""}?\nMido: ___ cm\nPeso aproximado: ___ kg`;
 
 /* ---------- reloj en vivo (settings.store.city; sin ciudad: solo fecha y hora) ---------- */
 export function clock(el) {

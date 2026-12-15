@@ -772,8 +772,8 @@ function settingsForm(c, title, groups, intro = "") {
     ${g.fields.map(fl => {
       const v = getv(fl.k);
       if (fl.type === "bool") return `<label class="check"><input type="checkbox" data-k="${fl.k}" ${v ? "checked" : ""}> ${esc(fl.label)}</label>${fl.help ? `<small class="hint">${fl.help}</small>` : ""}`;
-      if (fl.type === "lines") return `<label class="field"><span>${esc(fl.label)}</span><textarea data-k="${fl.k}" data-lines>${esc((v || []).join("\n"))}</textarea><small>${fl.help || "Una línea por anuncio."}</small></label>`;
-      if (fl.type === "area") return `<label class="field"><span>${esc(fl.label)}</span><textarea data-k="${fl.k}" maxlength="${fl.max || 2000}">${esc(v ?? "")}</textarea>${fl.help ? `<small>${fl.help}</small>` : ""}</label>`;
+      if (fl.type === "lines") return `<label class="field"><span>${esc(fl.label)}</span><textarea data-k="${fl.k}" data-lines ${fl.ph ? `placeholder="${esc(fl.ph)}"` : ""}>${esc((v || []).join("\n"))}</textarea><small>${fl.help || "Una línea por anuncio."}</small></label>`;
+      if (fl.type === "area") return `<label class="field"><span>${esc(fl.label)}</span><textarea data-k="${fl.k}" maxlength="${fl.max || 2000}" ${fl.ph ? `placeholder="${esc(fl.ph)}"` : ""}>${esc(v ?? "")}</textarea>${fl.help ? `<small>${fl.help}</small>` : ""}</label>`;
       if (fl.type === "color") return `<label class="field"><span>${esc(fl.label)}</span><div class="row"><input type="color" data-k="${fl.k}" value="${esc(v || fl.def)}" style="width:60px;height:42px"><span class="hint">Oficial: ${fl.def}</span></div></label>`;
       if (fl.type === "select") return `<label class="field"><span>${esc(fl.label)}</span><select data-k="${fl.k}">${fl.options.map(o => `<option value="${esc(o[0])}" ${String(v) === o[0] ? "selected" : ""}>${esc(o[1])}</option>`).join("")}</select>${fl.help ? `<small>${fl.help}</small>` : ""}</label>`;
       return `<label class="field" data-f="${fl.k}"><span>${esc(fl.label)}</span><input type="text" data-k="${fl.k}" value="${esc(v ?? "")}" maxlength="${fl.max || 300}" ${fl.ph ? `placeholder="${esc(fl.ph)}"` : ""}>${fl.help ? `<small>${fl.help}</small>` : ""}</label>`;
@@ -797,17 +797,42 @@ function settingsForm(c, title, groups, intro = "") {
   $("#ssave").addEventListener("click", save);
   A.saveFn = save;
 }
+const prodOptions = () => [["", "Automática"], ...A.products.filter(r => !r.deleted && r.data?.slug).map(r => [r.data.slug, r.data.name || r.data.slug])];
 function viewContent(c) {
   settingsForm(c, "Textos", [
-    { title: "Página de inicio", fields: [{ k: "home.kicker", label: "Antetítulo" }, { k: "home.title", label: "Titular", help: "Lo que va después de la coma se muestra en cursiva." }, { k: "home.text", label: "Texto", type: "area", max: 400 }, { k: "home.cta", label: "Botón" }] },
+    { title: "Página de inicio", fields: [{ k: "home.kicker", label: "Antetítulo" }, { k: "home.title", label: "Titular", help: "Lo que va después de la coma se muestra en cursiva." }, { k: "home.text", label: "Texto", type: "area", max: 400 }, { k: "home.cta", label: "Botón" }, { k: "home.heroSlug", label: "Prenda del hero (cuando no hay foto con modelo)", type: "select", options: prodOptions() }, { k: "home.featureSlug", label: "«La pieza» (prenda destacada)", type: "select", options: prodOptions() }] },
     { title: "Barra de anuncios y promociones", fields: [{ k: "promo.bar", label: "Anuncios", type: "lines" }] },
     { title: "Pantalla de entrada", fields: [{ k: "intro.enter", label: "Texto del botón", ph: "ENTER" }, { k: "brand.tagline", label: "Frase bajo el logo" }] },
     { title: "Próximamente", fields: [{ k: "comingSoon.title", label: "Título" }, { k: "comingSoon.text", label: "Texto" }] },
     { title: "Temporada navideña", note: "Se muestran solo si la temporada está activa en Configuración.", fields: [{ k: "season.label", label: "Etiqueta de temporada" }, { k: "season.gifts_title", label: "Título de regalos" }, { k: "season.gifts_text", label: "Texto de regalos", type: "area", max: 300 }] },
-    { title: "Sobre VOSSEL", fields: [{ k: "about.title", label: "Título" }, { k: "about.text", label: "Texto", type: "area" }] },
+    { title: "Sobre VOSSEL", note: "Cada bloque aparece en la página About solo si tiene texto.", fields: [{ k: "about.title", label: "Título" }, { k: "about.text", label: "Texto", type: "area" },
+      { k: "about.promise", label: "Nuestra promesa (originalidad)", type: "area", ph: "Qué garantiza VOSSEL sobre cada pieza y cómo lo comprueba. También se usa en la ficha si «Originalidad» está vacía." },
+      { k: "about.steps", label: "Proceso de revisión (3 pasos)", type: "lines", help: "Una línea por paso, con el formato «Título: descripción». Ejemplo de formato: «Recibimos: …». Escribe solo lo que VOSSEL hace de verdad." },
+      { k: "about.location", label: "Ubicación", ph: "Solo si autorizas mostrarla (por ejemplo, la ciudad)" },
+      { k: "about.photos", label: "Fotos reales del empaque o del proceso", type: "lines", help: "Una ruta o enlace por línea (por ejemplo assets/brand/empaque-1.webp). Solo fotos reales." }] },
+    { title: "Ficha de producto: secciones plegables", note: "Se muestran en todas las fichas. Una sección vacía no aparece. Si una sección está vacía pero su página (Envíos, Cambios, Pagos) tiene texto, se usa ese texto.", fields: [
+      { k: "pdp.composition", label: "Descripción y composición", type: "area", ph: "Tela, corte y cuidados (por ejemplo, porcentaje de algodón y cómo lavar). Solo datos confirmados." },
+      { k: "pdp.shipping", label: "Envío (resumen)", type: "area", ph: "Tiempos y zonas de envío." },
+      { k: "pdp.returns", label: "Cambios y devoluciones (resumen)", type: "area", ph: "Plazo, condiciones y cómo pedir un cambio." },
+      { k: "pdp.authenticity", label: "Originalidad", type: "area", ph: "Qué revisa VOSSEL en cada pieza." },
+      { k: "pdp.video", label: "Video de verificación (enlace)", ph: "https://…" },
+      { k: "pdp.guarantee", label: "Garantía (aparece en «Cambios y garantía»)", type: "area", ph: "Solo si ofreces una garantía; si no, déjalo vacío." },
+      { k: "pdp.payments", label: "Formas de pago (resumen)", type: "area", ph: "Transferencia, depósito, efectivo… las que aceptes." }] },
+    { title: "Envío", note: "Sin tarifas, la bolsa dice «Se confirma por WhatsApp» o, si llenas el tiempo de respuesta, «Te confirmamos el costo exacto en menos de …».", fields: [
+      { k: "shipping.localZone", label: "Entrega local en…", ph: "Ciudad (solo si autorizas mostrarla)", help: "Si la llenas, la bolsa ofrece elegir entre entrega local y envío." },
+      { k: "shipping.localFee", label: "Tarifa de entrega local (MXN)", ph: "Ejemplo: 0 si es gratis" },
+      { k: "shipping.nationalFee", label: "Tarifa de envío nacional (MXN)", ph: "Solo número" },
+      { k: "shipping.nationalFreeFrom", label: "Envío nacional gratis desde (piezas)", ph: "Ejemplo: 5" },
+      { k: "shipping.quoteTime", label: "Tiempo para confirmar el costo", ph: "Ejemplo: 2 horas" }] },
+    { title: "Páginas de ayuda y políticas", note: "Se enlazan en el pie de página (columna Ayuda). Una página vacía no aparece en la tienda. «Cómo comprar» muestra los pasos del sitio mientras esté vacía.", fields: [
+      { k: "pages.howto.text", label: "Cómo comprar", type: "area", ph: "Opcional: tu propio texto. Vacío = los 4 pasos del sitio." },
+      { k: "pages.envios.text", label: "Envíos", type: "area", ph: "Zonas, paqueterías, tiempos y costos. Deja una línea en blanco entre párrafos." },
+      { k: "pages.cambios.text", label: "Cambios y devoluciones", type: "area", ph: "Plazos, estado de la prenda, quién paga el envío del cambio." },
+      { k: "pages.pagos.text", label: "Pagos", type: "area", ph: "Formas de pago aceptadas y cuándo se paga." },
+      { k: "pages.privacidad.text", label: "Aviso de privacidad", type: "area", ph: "Qué datos recibes (nombre, correo, WhatsApp), para qué los usas y cómo pedir que se borren." }] },
     { title: "Contacto", note: "Mientras no tengas el dato, deja el marcador entre corchetes.", fields: [{ k: "contact.instagram", label: "Instagram", ph: "[@usuario]" }, { k: "contact.email", label: "Correo", ph: "[correo]" }, { k: "contact.whatsapp_label", label: "WhatsApp (texto visible)", ph: "[WhatsApp]" }] },
     { title: "Mensaje de compra por WhatsApp", note: "El detalle de productos, tallas, cantidades y total se agrega automáticamente entre el saludo y el cierre.", fields: [{ k: "whatsapp.greeting", label: "Saludo" }, { k: "whatsapp.closing", label: "Cierre" }] },
-    { title: "Guía de tallas", note: "Si lo dejas vacío, el enlace «Guía de tallas» no aparece en la tienda.", fields: [{ k: "sizeGuide.text", label: "Texto de la guía", type: "area" }] },
+    { title: "Guía de tallas", note: "Mientras no haya tabla, la tienda ofrece «Pregúntanos tu talla por WhatsApp» con un mensaje ya escrito (producto, estatura y peso). Nunca muestra avisos internos.", fields: [{ k: "sizeGuide.text", label: "Tabla de medidas (texto)", type: "area", help: "Ejemplo: «S · pecho 112 cm · largo 70 cm». Una línea por talla; deja una línea en blanco para separar párrafos." }, { k: "sizeGuide.image", label: "Tabla de medidas (imagen)", ph: "assets/brand/tabla-tallas.webp o https://…", help: "Ruta o enlace de una imagen con la tabla. Si llenas texto e imagen, se muestran los dos." }, { k: "sizeGuide.oversize", label: "Confirmo que ESSENTIALS tiene corte oversize (muestra «¿Dudas con tu talla? ESSENTIALS tiene corte oversize.»)", type: "bool" }] },
     { title: "Menú", fields: [{ k: "menu.home", label: "Inicio" }, { k: "menu.shop", label: "Tienda" }, { k: "menu.about", label: "About / Contact" }] }
   ]);
 }
@@ -815,7 +840,16 @@ function viewSettings(c) {
   settingsForm(c, "Configuración", [
     { title: "WhatsApp de pedidos", fields: [{ k: "whatsapp.number", label: "Número", ph: "PENDIENTE_DE_CONFIGURAR", help: "Solo números con código de país, sin espacios ni «+» (México: 52 + 10 dígitos). Mientras diga PENDIENTE_DE_CONFIGURAR, la tienda ofrece copiar el mensaje en lugar de abrir WhatsApp." }] },
     { title: "Temporada", fields: [{ k: "season.christmas", label: "Activar decoración navideña (destellos, reflejos cálidos y sección de regalos)", type: "bool" }] },
-    { title: "Tienda", fields: [{ k: "intro.enabled", label: "Mostrar pantalla de entrada (ENTER)", type: "bool" }, { k: "store.currency", label: "Moneda", type: "select", options: [["MXN", "MXN · Peso mexicano"], ["USD", "USD · Dólar"]] }] },
+    { title: "Medición (GoatCounter)", note: "Apagada hasta que el cliente la apruebe. Cuenta visitas y clics en «Añadir a la bolsa», «Comprar por WhatsApp», «Iniciar pedido» e Instagram, sin cookies ni datos personales. Crea una cuenta gratis en goatcounter.com y escribe aquí tu código.", fields: [
+      { k: "analytics.enabled", label: "Activar medición (solo con la aprobación del cliente)", type: "bool" },
+      { k: "analytics.goatcounter", label: "Código de GoatCounter", ph: "tu-codigo (de tu-codigo.goatcounter.com)" }] },
+    { title: "Promociones", note: "Cada una se activa por separado. Las de temporada necesitan la temporada activa. Una fecha vacía no se muestra.", fields: [
+      { k: "season.tierBar", label: "Barra de precio por volumen en la bolsa («Agrega 2 hoodies más y paga $550 c/u»)", type: "bool" },
+      { k: "season.giftWrap", label: "Envoltura de regalo gratis con dedicatoria (se agrega al mensaje de WhatsApp)", type: "bool" },
+      { k: "season.shipDeadline", label: "Fecha límite para recibir antes del 24", ph: "Ejemplo: 20 de diciembre" },
+      { k: "season.exchangeUntil", label: "Cambio de talla hasta (insignia en ficha y bolsa)", ph: "Ejemplo: 15 de enero" },
+      { k: "season.deposit", label: "Mostrar «Apártalo con anticipo por WhatsApp» en la ficha", type: "bool" }] },
+    { title: "Tienda", fields: [{ k: "nav.soldOutCats", label: "Categorías sin piezas disponibles en el menú", type: "select", options: [["mark", "Mostrarlas con la etiqueta «Agotado»"], ["hide", "Ocultarlas del menú y del inicio"]], help: "Ejemplo: si todos los shorts están agotados." }, { k: "intro.enabled", label: "Mostrar pantalla de entrada (ENTER)", type: "bool" }, { k: "store.currency", label: "Moneda", type: "select", options: [["MXN", "MXN · Peso mexicano"], ["USD", "USD · Dólar"]] }] },
     { title: "Logo", note: "Archivos oficiales de la propuesta 02. Cambia la ruta solo si se agrega una versión aprobada en assets/brand.", fields: [{ k: "logo.logotype", label: "Logotipo (fondo claro)" }, { k: "logo.logotype_negative", label: "Logotipo (fondo oscuro)" }, { k: "logo.isotype", label: "Isotipo" }] },
     { title: "Colores", note: "Paleta oficial del manual de marca. Solo cámbiala si el manual cambia.", fields: [{ k: "theme.plum", label: "Plum Noir", type: "color", def: "#251D20" }, { k: "theme.ivory", label: "Ivory", type: "color", def: "#EAE2D8" }, { k: "theme.bordeaux", label: "Bordeaux", type: "color", def: "#683943" }, { k: "theme.clay", label: "Clay", type: "color", def: "#A58C7B" }, { k: "theme.stone", label: "Stone", type: "color", def: "#BDB6AB" }] }
   ]);
