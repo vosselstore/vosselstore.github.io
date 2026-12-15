@@ -263,10 +263,10 @@ export function whatsappOrNotice(msg) {
 // La frase de corte oversize solo aparece si el cliente lo confirmó en el panel (sizeGuide.oversize).
 export function sizeGuideHTML(p) {
   const t = String(get("sizeGuide.text", "") || "").trim(), im = String(get("sizeGuide.image", "") || "").trim();
-  const table = (im ? `<img class="m-guide-img" src="${esc(/^(https?:)?\/\//.test(im) ? im : new URL(im.replace(/^\//, ""), SITE_ROOT).href)}" alt="Tabla de medidas ESSENTIALS">` : "")
+  const table = (im ? `<img class="m-guide-img" src="${esc(/^(https?:)?\/\//.test(im) ? im : new URL(im.replace(/^\//, ""), SITE_ROOT).href)}" alt="Tabla de medidas">` : "")
     + (t ? t.split(/\n{2,}/).map(par => `<p>${esc(par).replace(/\n/g, "<br>")}</p>`).join("") : "");
   return `<p class="m-kicker">Guía de tallas</p><h3 id="modalTitle">Encuentra tu talla</h3>
-    ${table || (get("sizeGuide.oversize") ? `<p>¿Dudas con tu talla? ESSENTIALS tiene corte oversize.</p>` : `<p>¿Dudas con tu talla? Te ayudamos a elegirla.</p>`)}
+    ${table || (get("sizeGuide.oversize") && p?.brand === "ESSENTIALS" ? `<p>¿Dudas con tu talla? ESSENTIALS tiene corte oversize.</p>` : `<p>¿Dudas con tu talla? Te ayudamos a elegirla.</p>`)}
     <button class="btn-buy" type="button" id="askSize"><span data-label>Pregúntanos tu talla por WhatsApp</span></button>
     <p class="m-note">Escríbenos tu estatura y tu peso aproximados${p ? ` y te recomendamos una talla de ${esc(p.name)}` : " y te recomendamos una talla"}.</p>`;
 }

@@ -1,2 +1,2 @@
-// Generado por dev/og-pages.mjs (publicación #12). Prendas con página para compartir en p/<slug>/.
+// Generado por dev/og-pages.mjs (publicación #13). Prendas con página para compartir en p/<slug>/.
 export default ["hoodie-ss22","hoodie-light-oatmeal","hoodie-stretch-limo","shorts-ss22","shorts-light-oatmeal","shorts-stretch-limo","zip-hoodie-ss25-black-metallic","zip-hoodie-ss25-heather","zip-hoodie-ss25-homestead","playera-ss25-jet-black","playera-ss25-bright-white","playera-ss25-homestead","playera-ss24-heavy-jet-black","playera-ss22-stretch-limo","playera-ss22-light-oatmeal","playera-ss22-dark-oatmeal","alo-hoodie-black","alo-hoodie-navy","alo-hoodie-grey-heather","alo-zipper-negro","alo-zipper-gris","alo-zipper-navy-blue","alo-zipper-oatmeal"];

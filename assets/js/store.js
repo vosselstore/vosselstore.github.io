@@ -112,7 +112,7 @@ function viewHome() {
     ${get("season.christmas") ? xmasDeco() : ""}
     ${hm ? `<figure class="hero-figure"><img src="${esc(hm.src)}" alt="${esc(hm.alt)}" fetchpriority="high">${hm.credit ? `<figcaption>${esc(hm.credit)}</figcaption>` : ""}</figure>` : ""}
     <div class="hero-copy">
-      <p class="kicker">${esc(season || "ESSENTIALS · Selección VOSSEL")}</p>
+      <p class="kicker">${esc(season || "Selección VOSSEL")}</p>
       <h1 class="hero-title" id="heroT">${esc(h.title || "Lo esencial, con presencia.")}</h1>
       ${h.text ? `<p class="hero-lead">${esc(h.text)}</p>` : ""}
       <div class="hero-ctas">${ctaCats.slice(0, 3).map((c, k) => { const fp = fromPrice(c.id);
@@ -499,7 +499,7 @@ function addedFeedback(btn) {
 function setProductLD(p) {
   const ims = (p.images || []).map(im => media(im, p)?.src).filter(Boolean);
   const ld = { "@context": "https://schema.org", "@type": "Product", name: p.name, sku: String(p.sku || p.slug).toUpperCase(), image: ims,
-    brand: { "@type": "Brand", name: p.brand || "ESSENTIALS" }, ...(p.description ? { description: p.description } : {}), ...((p.colors || [])[0] ? { color: p.colors[0].name } : {}) };
+    brand: { "@type": "Brand", name: p.brand || "VOSSEL" }, ...(p.description ? { description: p.description } : {}), ...((p.colors || [])[0] ? { color: p.colors[0].name } : {}) };
   if (priced(p)) ld.offers = { "@type": "Offer", url: location.href, priceCurrency: get("store.currency", "MXN"), price: Number(p.price).toFixed(2),
     availability: isSoldOut(p) ? "https://schema.org/OutOfStock" : p.availability === "preorder" ? "https://schema.org/PreOrder" : "https://schema.org/InStock", seller: { "@type": "Organization", name: "VOSSEL" } };
   const el = document.createElement("script"); el.type = "application/ld+json"; el.id = "ldProduct"; el.textContent = JSON.stringify(ld);
@@ -512,7 +512,7 @@ function teardown() {
 }
 function render() {
   const [, a, b] = (location.hash || "#/").slice(1).split("/");
-  let out, after, title = "VOSSEL — ESSENTIALS";
+  let out, after, title = "VOSSEL — Catálogo";
   if (a === "shop" || a === "c") Object.assign(shopState, { model: "all", color: "all", size: "all", out: false, sort: "featured", q: "", more: false }); // cada página de tienda empieza sin filtros
   if (!a) { out = viewHome(); after = bindHome; }
   else if (a === "shop") { shopState.cat = "all"; out = viewShop(); after = bindShop; title = "Shop · VOSSEL"; }
@@ -557,7 +557,7 @@ function metaDescription() {
   const names = realCats().map(c => String(c.name).toLowerCase());
   const k = names.indexOf("hoodies"); if (k >= 0 && published().some(p => /zip/i.test(p.name))) names.splice(k + 1, 0, "zip hoodies");
   const list = names.length > 1 ? `${names.slice(0, -1).join(", ")} y ${names.at(-1)}` : (names[0] || "prendas");
-  return `VOSSEL · ESSENTIALS revisado por VOSSEL: ${list}. Pedidos y pagos se confirman por WhatsApp.`;
+  return `VOSSEL · Productos revisados por VOSSEL: ${list}. Pedidos y pagos se confirman por WhatsApp.`;
 }
 function markNav() {
   const cur = location.hash || "#/";
