@@ -580,3 +580,44 @@ p, li { text-wrap: pretty; }
 .ship-opt input { position: absolute; opacity: 0; pointer-events: none; }
 .ship-opt:has(input:checked) { border-color: var(--ink); background: #fff; box-shadow: inset 0 0 0 1px var(--ink); }
 .ship-opt:has(input:focus-visible) { outline: 2px solid var(--ink); outline-offset: 2px; }
+
+/* Nieve navideña (15-dic): solo en el inicio con la temporada activa. Debajo de la cabecera, la bolsa y el menú. */
+.snow { position: fixed; inset: 0; z-index: 35; pointer-events: none; overflow: hidden; }
+.flake { position: absolute; top: 0; width: var(--s); height: var(--s); opacity: var(--o); animation: snow-fall linear infinite; will-change: transform; }
+.flake b { display: block; width: 100%; height: 100%; border-radius: 50%; background: #fff; box-shadow: 0 0 0 .5px rgba(37, 29, 32, .16), 0 1px 3px rgba(37, 29, 32, .18); animation: snow-sway ease-in-out infinite alternate; }
+.flake.is-crystal b { background: none; box-shadow: none; color: #fff; filter: drop-shadow(0 0 .6px rgba(37, 29, 32, .45)) drop-shadow(0 1px 2px rgba(37, 29, 32, .2)); }
+.flake.is-crystal svg { display: block; width: 100%; height: 100%; }
+@keyframes snow-fall { from { transform: translate3d(0, -6vh, 0); } to { transform: translate3d(0, 106vh, 0); } }
+@keyframes snow-sway { from { transform: translateX(calc(var(--sway) * -1)) rotate(-25deg); } to { transform: translateX(var(--sway)) rotate(25deg); } }
+@media (prefers-reduced-motion: reduce) { .snow { display: none; } }
+
+/* Adornos navideños del inicio (15-dic): nieve sobre VOSSEL, pinos y coronas. Solo con la temporada activa. */
+.hero-mark .logo-snow { position: absolute; inset: 0; width: 100%; height: auto; pointer-events: none; }
+.xmas-deco { position: absolute; inset: 0; z-index: 0; pointer-events: none; }
+.xd-pines { position: absolute; display: flex; align-items: flex-end; }
+.xd-pines .pine { display: block; height: auto; filter: drop-shadow(0 10px 14px rgba(37, 29, 32, .16)); }
+.xd-right { right: var(--pad); bottom: clamp(20px, 5vh, 52px); gap: 0; }
+.xd-right .pine:nth-child(1) { width: 74px; margin-right: -14px; }
+.xd-right .pine:nth-child(2) { width: 118px; position: relative; z-index: 1; }
+.xd-right .pine:nth-child(3) { width: 84px; margin-left: -18px; }
+.xd-left { display: none; }
+.xd-wreath { position: absolute; transform-origin: 50% 0; }
+.xd-wreath .wreath { display: block; width: 100%; height: auto; filter: drop-shadow(0 8px 12px rgba(37, 29, 32, .18)); }
+.xd-w1 { width: 118px; right: calc(var(--pad) + 8%); top: calc(var(--ann-h) + var(--head-h) + 20px + (100vw - 2 * var(--pad)) * .17); }
+.xd-w2 { display: none; }
+@media (max-width: 899.98px) {
+  .xd-w1, .xd-w2 { display: block; width: 52px; top: calc(var(--ann-h) + var(--head-h) - 2px); }
+  .xd-w1 { right: calc(var(--pad) + 4px); }
+  .xd-w2 { left: calc(var(--pad) + 4px); right: auto; }
+  .xd-pines { bottom: auto; top: calc(var(--ann-h) + var(--head-h) + 62svh - 104px); }
+  .xd-right { right: 6px; }
+  .xd-left { display: flex; left: 6px; }
+  .xd-right .pine:nth-child(1), .xd-left .pine:nth-child(1) { width: 40px; margin: 0 -8px 0 0; }
+  .xd-right .pine:nth-child(2), .xd-left .pine:nth-child(2) { width: 62px; margin: 0; }
+  .xd-right .pine:nth-child(3) { width: 44px; margin-left: -10px; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .xd-wreath { animation: wreath-sway 5.5s ease-in-out infinite alternate; }
+  .xd-w2 { animation-delay: -2.7s; }
+}
+@keyframes wreath-sway { from { transform: rotate(-2.5deg); } to { transform: rotate(2.5deg); } }

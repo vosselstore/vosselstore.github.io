@@ -6,6 +6,7 @@ import { S, get, esc, fmt, loadCatalog, published, productsIn, catById, realCats
 import { gsap, ST, reduce, $, $$, smooth, toTop, lockScroll, trap } from "./motion.js";
 import OG_SLUGS from "./og-slugs.js";
 import { initAnalytics } from "./analytics.js";
+import { snow, snowCap, xmasDeco } from "./snow.js";
 import { mountShell, openModal, toast, bindBuy, sizesHTML, buyButtonsHTML } from "./shell.js";
 
 const VIEW = $("#view");
@@ -106,8 +107,9 @@ function viewHome() {
   const giftText = get("season.christmas") ? String(get("season.gifts_text", "") || "").trim() : "";
   const about = get("about.text", "");
   return `
-  <section class="hero ${model?.src ? "has-model" : "has-product"}" aria-labelledby="heroT">
-    <div class="hero-mark" aria-hidden="true">${logo()}</div>
+  <section class="hero ${model?.src ? "has-model" : "has-product"}${get("season.christmas") ? " is-xmas" : ""}" aria-labelledby="heroT">
+    <div class="hero-mark" aria-hidden="true">${logo()}${get("season.christmas") ? snowCap() : ""}</div>
+    ${get("season.christmas") ? xmasDeco() : ""}
     ${hm ? `<figure class="hero-figure"><img src="${esc(hm.src)}" alt="${esc(hm.alt)}" fetchpriority="high">${hm.credit ? `<figcaption>${esc(hm.credit)}</figcaption>` : ""}</figure>` : ""}
     <div class="hero-copy">
       <p class="kicker">${esc(season || "ESSENTIALS · Selección VOSSEL")}</p>
@@ -523,6 +525,7 @@ function render() {
   teardown();
   document.title = title;
   document.body.dataset.route = a || "home";
+  snow(!a && !!get("season.christmas", false)); // nieve solo en el inicio, con la temporada activa
   VIEW.innerHTML = out;
   toTop();
   markNav(); headState();

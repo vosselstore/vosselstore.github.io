@@ -223,9 +223,12 @@ export function waNumber() {
 }
 export function buildMessage(raw, isCart = false) {
   const lines = withPrices(raw);
-  const out = [get("whatsapp.greeting", "Hola VOSSEL, quiero hacer este pedido:"), ""];
+  // Temporada navideña: encabezado, pinos en cada pieza y cierre festivo (textos editables en el panel → Textos).
+  const xmas = !!get("season.christmas"), xHead = xmas ? String(get("season.waHeader", "")).trim() : ""; // sin encabezado hasta que haya promociones
+  const xFoot = xmas ? (String(get("season.waFooter", "")).trim() || "🎁✨ ¡Felices fiestas! ✨🎁") : "";
+  const out = [...(xHead ? [xHead, ""] : []), get("whatsapp.greeting", "Hola VOSSEL, quiero hacer este pedido:"), ""];
   lines.forEach((l, i) => {
-    out.push(`${i + 1}) ${l.brand} — ${l.name}`);
+    out.push(`${xmas ? "🎄 " : ""}${i + 1}) ${l.brand} — ${l.name}`);
     if (l.code) out.push(`   Código: ${l.code}`);
     if (l.model) out.push(`   Modelo: ${l.model}`);
     const v = [l.size && `Talla: ${l.size}`, l.color && `Color: ${l.color}`].filter(Boolean).join(" · ");
@@ -245,7 +248,7 @@ export function buildMessage(raw, isCart = false) {
       promo.giftWrap() && buyer.gift && "Envolver para regalo: sí (gratis)", promo.giftWrap() && buyer.gift && buyer.note && `Dedicatoria: "${buyer.note}"`].filter(Boolean);
     if (data.length) out.push("", "Mis datos:", ...data.map(x => `   ${x}`), "");
   }
-  out.push(opt && opt.fee !== null ? "(Forma de pago por confirmar)" : "(Envío y forma de pago por confirmar)", "", get("whatsapp.closing", "¿Me confirman disponibilidad y forma de pago?"));
+  out.push(opt && opt.fee !== null ? "(Forma de pago por confirmar)" : "(Envío y forma de pago por confirmar)", "", get("whatsapp.closing", "¿Me confirman disponibilidad y forma de pago?"), ...(xFoot ? ["", xFoot] : []));
   return out.join("\n");
 }
 // Devuelve null si abrió WhatsApp; si no hay número, devuelve el HTML del aviso para el modal de cada prototipo.
